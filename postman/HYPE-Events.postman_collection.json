@@ -1,0 +1,134 @@
+{
+  "info": {
+    "name": "HYPE Events API",
+    "description": "File-backed events and users. Log in first, then use the saved Bearer token for create, update, and delete.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "token", "value": "" },
+    { "key": "eventId", "value": "00000000-0000-4000-8000-000000000001" }
+  ],
+  "item": [
+    {
+      "name": "Register",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"ada\",\n  \"password\": \"secret1\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const response = pm.response.json();",
+              "if (response.accessToken) pm.collectionVariables.set('token', response.accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"hype\",\n  \"password\": \"hype1234\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "Upload image",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "image", "type": "file", "src": "", "description": "Choose an image file from your computer" }
+          ]
+        },
+        "url": "{{baseUrl}}/events/images"
+      }
+    },
+    {
+      "name": "Create event",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const response = pm.response.json();",
+              "if (response.id) pm.collectionVariables.set('eventId', response.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Campus Meetup\",\n  \"description\": \"Evening meetup for the HYPE community\",\n  \"image\": \"https://picsum.photos/seed/meetup/640/360\",\n  \"startDate\": \"2026-12-15T17:00:00.000Z\",\n  \"endDate\": \"2026-12-15T20:00:00.000Z\",\n  \"location\": \"Kigali\",\n  \"price\": 15.5\n}"
+        },
+        "url": "{{baseUrl}}/events"
+      }
+    },
+    {
+      "name": "List events",
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/events" }
+    },
+    {
+      "name": "Get event",
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/events/{{eventId}}" }
+    },
+    {
+      "name": "Update event",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"price\": 18.75\n}" },
+        "url": "{{baseUrl}}/events/{{eventId}}"
+      }
+    },
+    {
+      "name": "Replace event",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Campus Meetup\",\n  \"description\": \"Replaced event details\",\n  \"image\": \"https://picsum.photos/seed/meetup/640/360\",\n  \"startDate\": \"2026-12-15T17:00:00.000Z\",\n  \"endDate\": \"2026-12-15T21:00:00.000Z\",\n  \"location\": \"Musanze\",\n  \"price\": 20\n}"
+        },
+        "url": "{{baseUrl}}/events/{{eventId}}"
+      }
+    },
+    {
+      "name": "Delete event",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/events/{{eventId}}"
+      }
+    }
+  ]
+}

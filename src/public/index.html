@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HYPE Events</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202124;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --paper: #f5f6f8;
+      --card: #ffffff;
+      --accent: #142B4F;
+      --accent-dark: #0D1D36;
+      --rose: #D66F83;
+      --danger: #dc3545;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+
+    /* Authentication screens */
+    .auth-screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: linear-gradient(135deg, #0d1d36, #142b4f 65%, #24476b);
+    }
+    .auth-card {
+      width: min(100%, 430px);
+      padding: 34px;
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 22px 70px #0003;
+    }
+    .brand { margin: 0 0 8px; color: var(--accent); font-size: 36px; letter-spacing: 3px; }
+    .auth-subtitle { margin: 0 0 26px; color: var(--muted); line-height: 1.5; }
+    .auth-form { display: grid; gap: 14px; }
+    .field { display: grid; gap: 7px; }
+    .field label { font-size: 14px; font-weight: bold; }
+    .field input, .field textarea, .field select,
+    .comment-form input, .comment-edit-input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 12px 13px;
+      outline: none;
+      background: white;
+    }
+    .field input:focus, .field textarea:focus, .field select:focus,
+    .comment-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #142b4f14; }
+    .password-wrap { display: flex; gap: 7px; }
+    .password-wrap input { flex: 1; min-width: 0; }
+    .eye-button { border: 1px solid var(--line); border-radius: 9px; background: #fff; padding: 0 12px; }
+    .primary-button {
+      border: 0; border-radius: 9px; padding: 12px 17px;
+      background: var(--accent); color: white; font-weight: bold;
+    }
+    .primary-button:hover { background: var(--accent-dark); }
+    .auth-switch { margin: 20px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
+    .text-button { border: 0; padding: 0; color: var(--accent); background: none; font-weight: bold; }
+    .status { min-height: 18px; margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+    .status.error { color: var(--danger); }
+    .status.success { color: #16804a; }
+
+    /* Main application shell and fixed navigation */
+    #app-screen { min-height: 100vh; }
+    .sidebar {
+      position: fixed; z-index: 20; inset: 0 auto 0 0; width: 76px;
+      display: flex; flex-direction: column; align-items: center; gap: 13px;
+      padding: 18px 9px; background: white; border-right: 1px solid var(--line);
+    }
+    .side-logo { margin: 2px 0 25px; color: var(--accent); font-weight: bold; font-size: 21px; letter-spacing: 1px; }
+    .nav-item {
+      position: relative; width: 52px; height: 48px; display: grid; place-items: center;
+      border: 0; border-radius: 12px; color: #526071; background: transparent;
+    }
+    .nav-icon { display: flex; align-items: center; justify-content: center; }
+    .nav-icon svg {
+      display: block;
+      width: 25px;
+      height: 25px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .nav-item { transition: background 0.2s ease, color 0.2s ease; }
+    .favorites-nav { margin-top: auto; }
+    .nav-item.active, .nav-item:hover { background: #e4f1eb; color: var(--accent); }
+    .nav-label {
+      position: absolute; left: 60px; top: 50%; transform: translateY(-50%);
+      padding: 7px 10px; border-radius: 7px; color: white; background: #172b45;
+      font: 12px Arial, sans-serif; opacity: 0; pointer-events: none; white-space: nowrap;
+    }
+    .nav-item:hover .nav-label { opacity: 1; }
+    .sidebar-spacer { flex: 1; }
+    .more-wrap { position: relative; }
+    .more-menu {
+      position: absolute; left: 60px; bottom: 0; width: 175px; padding: 7px;
+      background: white; border: 1px solid var(--line); border-radius: 12px;
+      box-shadow: 0 12px 35px #0002;
+    }
+    .more-menu button { display: block; width: 100%; padding: 10px; border: 0; border-radius: 7px; text-align: left; background: white; }
+    .more-menu button:hover { background: var(--paper); }
+
+    .nav-item:focus-visible, .favorite-button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    .app-main { margin-left: 76px; min-height: 100vh; }
+    .topbar {
+      position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
+      justify-content: space-between; gap: 18px; padding: 14px 28px;
+      background: #ffffffed; border-bottom: 1px solid var(--line); backdrop-filter: blur(12px);
+    }
+    .topbar h1 { margin: 0; font-size: 23px; color: var(--accent); letter-spacing: 2px; }
+    .session { color: var(--muted); font-size: 13px; }
+    .page { width: min(100% - 36px, 1050px); margin: 26px auto 60px; }
+    .page-heading { margin: 0 0 18px; font-size: 25px; color: var(--accent); }
+    .search-bar { display: flex; gap: 8px; max-width: 620px; margin: 0 auto 24px; }
+    .search-bar input { flex: 1; min-width: 0; padding: 12px 15px; border: 1px solid var(--line); border-radius: 24px; }
+    .secondary-button { border: 1px solid var(--line); border-radius: 22px; padding: 10px 15px; background: white; color: var(--ink); }
+    .list { display: flex; flex-direction: column; align-items: center; gap: 28px; width: 100%; }
+    .list .event { width: 100%; max-width: 380px; margin: 0 auto; }
+
+    /* Event cards, media, likes, and owner menu */
+    .event {
+      position: relative; overflow: visible; width: 100%; max-width: 420px;
+      border-radius: 15px; color: white; background: var(--accent); box-shadow: 0 8px 25px #142b4f18;
+    }
+    .event-media { position: relative; overflow: hidden; border-radius: 15px 15px 0 0; background: #dce2e9; }
+    .event-image { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+    .price-badge {
+      position: absolute; right: 13px; bottom: 13px; padding: 8px 12px;
+      border-radius: 20px; color: white; background: #0d1d36e8; font: bold 13px Arial, sans-serif;
+    }
+    .event-menu-wrap { position: absolute; top: 12px; right: 12px; }
+    .event-menu-button {
+      width: 37px; height: 37px; border: 0; border-radius: 50%;
+      color: white; background: #0d1d36c9; font: bold 23px Arial, sans-serif;
+    }
+    .event-dropdown {
+      position: absolute; top: 42px; right: 0; z-index: 5; width: 135px;
+      padding: 5px; border-radius: 9px; background: white; box-shadow: 0 8px 24px #0003;
+    }
+    .event-dropdown button { width: 100%; padding: 9px; border: 0; border-radius: 6px; text-align: left; color: var(--ink); background: white; }
+    .event-dropdown button:hover { background: var(--paper); }
+    .event-body { padding: 17px 18px 15px; }
+    .event-title { margin: 0 0 10px; font-size: 21px; }
+    .event-meta { display: grid; gap: 5px; margin-bottom: 12px; color: #d5deea; font: 13px Arial, sans-serif; }
+    .event-description { margin: 0 0 12px; color: #f0f3f7; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .event-creator { color: #bdcbd9; font: 12px Arial, sans-serif; }
+    .event-actions { display: flex; align-items: center; gap: 15px; margin-top: 13px; }
+    .like-button { border: 0; padding: 5px 0; color: #e8edf3; background: transparent; font: 14px Arial, sans-serif; }
+    .like-button.liked { color: #ff8da1; }
+    .like-count { color: #c5d1de; font: 12px Arial, sans-serif; }
+
+/* Instagram-inspired bookmark button */
+.favorite-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  padding: 5px;
+  border: 0;
+  border-radius: 50%;
+  color: currentColor;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.favorite-button svg {
+  display: block;
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.favorite-button:hover { transform: scale(1.12); }
+.favorite-button.favorited svg { fill: currentColor; }
+.favorite-button:disabled { opacity: 0.5; cursor: not-allowed; }
+.event-actions { display: flex; align-items: center; gap: 15px; margin-top: 13px; }
+.favorite-button { margin-left: auto; }
+
+/* Instagram-style event details and comments modal */
+.event-comments-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.event-comments-modal.open {
+  display: flex;
+}
+
+.event-comments-dialog {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(340px, 0.8fr);
+  width: min(1100px, 100%);
+  height: min(720px, 90vh);
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  color: #202124;
+  box-shadow: 0 20px 70px #0007;
+}
+
+.event-comments-media {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  background: #101820;
+}
+
+.event-comments-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.event-comments-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #fff;
+}
+
+.event-comments-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.event-comments-header h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.event-comments-close {
+  border: 0;
+  background: transparent;
+  font-size: 26px;
+  cursor: pointer;
+}
+
+.event-comments-details {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.event-comments-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px;
+}
+
+.event-comments-panel .comment {
+  background: #f4f5f7;
+  color: #202124;
+}
+
+.event-comments-panel .comment-username {
+  color: #172b45;
+}
+
+.event-comments-panel .comment-content {
+  color: #374151;
+}
+
+.event-comments-panel .comment-time {
+  color: #6b7280;
+}
+
+.event-comments-panel .comment-actions button {
+  color: #345b80;
+}
+
+.event-comments-panel .comment-actions .delete-comment {
+  color: #dc3545;
+}
+
+.event-comments-panel .comment-replies {
+  border-left-color: #cbd5e1;
+}
+
+.event-comments-panel .comment-form {
+  padding: 14px 16px;
+  margin: 0;
+  border-top: 1px solid #e5e7eb;
+}
+
+.event-comments-panel .comment-form input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 22px;
+  padding: 12px 15px;
+  background: #f3f4f6;
+  color: #202124;
+  font-size: 14px;
+  outline: none;
+}
+
+.event-comments-panel .comment-form input::placeholder {
+  color: #8b929a;
+}
+@media (max-width: 700px) {
+  .event-comments-modal {
+    padding: 0;
+  }
+
+  .event-comments-dialog {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+  }
+
+  .event-comments-media {
+    flex: 0 0 38%;
+    min-height: 180px;
+  }
+
+  .event-comments-panel {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .event-comments-details {
+    max-height: 120px;
+    overflow-y: auto;
+  }
+}
+
+    /* Comments and replies */
+    .comments-section { padding: 14px 18px 17px; border-top: 1px solid #29475d; border-radius: 0 0 15px 15px; background: #0d2538; }
+    .comments-toggle { border: 0; padding: 8px 0; color: #c2c9d1; background: transparent; font-size: 14px; }
+    .comments-list { display: flex; flex-direction: column; gap: 14px; margin: 12px 0; }
+    .comment { padding: 12px; border-radius: 10px; background: #142d40; }
+    .comment-username { color: white; font: bold 14px Arial, sans-serif; }
+    .comment-content { margin: 7px 0; color: #d0d7df; font: 14px/1.45 Arial, sans-serif; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .comment-time { color: #91a4b5; font: 11px Arial, sans-serif; }
+    .comment-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .comment-actions button { border: 0; padding: 3px 0; color: #a9c5d9; background: transparent; font: 12px Arial, sans-serif; }
+    .comment-actions .delete-comment { color: #ff6577; }
+    .comment-replies { display: flex; flex-direction: column; gap: 9px; margin: 12px 0 0 14px; padding-left: 12px; border-left: 2px solid #426078; }
+    .comment-form { display: flex; gap: 8px; margin-top: 12px; }
+    .comment-form input { flex: 1; min-width: 0; border-radius: 20px; padding: 10px 14px; font: 13px Arial, sans-serif; }
+    .comment-form button { border: 0; border-radius: 20px; padding: 0 15px; color: white; background: var(--rose); font: bold 13px Arial, sans-serif; }
+    .comment-edit-input { margin: 8px 0; font: 13px Arial, sans-serif; }
+    .replying-label { margin-top: 8px; color: #b9c7d5; font: 11px Arial, sans-serif; }
+    .small-muted { color: var(--muted); font-size: 13px; }
+
+    /* Create and search pages */
+    .form-card { width: min(100%, 650px); margin: 0 auto; padding: 24px; border: 1px solid var(--line); border-radius: 15px; background: white; box-shadow: 0 5px 22px #00000008; }
+    .form-card .field { margin-bottom: 15px; }
+    .form-card textarea { min-height: 105px; resize: vertical; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    #image-preview { display: none; width: 150px; aspect-ratio: 1; margin-top: 10px; border-radius: 10px; object-fit: cover; }
+    .form-actions { display: flex; gap: 10px; justify-content: flex-end; }
+    .search-grid { display: flex; flex-direction: column; align-items: center; gap: 24px; width: 100%; max-width: 650px; margin: auto; }
+    .empty-state { max-width: 420px; margin: 30px auto; padding: 28px; border-radius: 12px; text-align: center; color: var(--muted); background: white; }
+    @media (max-width: 640px) {
+      .sidebar { width: 58px; padding-inline: 4px; }
+      .side-logo { font-size: 15px; }
+      .nav-item { width: 46px; }
+      .app-main { margin-left: 58px; }
+      .topbar { padding: 12px 14px; }
+      .page { width: min(100% - 20px, 1050px); margin-top: 18px; }
+      .form-row { grid-template-columns: 1fr; gap: 0; }
+      .form-card { padding: 17px; }
+      .list .event { max-width: 100%; }
+      .nav-label { left: 52px; }
+      .more-menu { left: 52px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Instagram-style event details and comments modal -->
+<div id="event-comments-modal" class="event-comments-modal">
+  <div class="event-comments-dialog">
+
+    <!-- Event image on the left -->
+    <div class="event-comments-media">
+      <img id="modal-event-image" src="" alt="Event image">
+    </div>
+
+    <!-- Event information and comments on the right -->
+    <div class="event-comments-panel">
+
+      <div class="event-comments-header">
+        <h2 id="modal-event-title">Event comments</h2>
+        <button
+          type="button"
+          id="close-event-comments"
+          class="event-comments-close"
+          aria-label="Close comments"
+        >&times;</button>
+      </div>
+
+      <div id="modal-event-details" class="event-comments-details"></div>
+
+      <div
+        id="modal-comments-list"
+        class="event-comments-scroll"
+      >
+        <p class="small-muted">Loading comments...</p>
+      </div>
+
+      <!-- Comment form -->
+      <form id="modal-comment-form" class="comment-form">
+        <input
+          type="text"
+          id="modal-comment-input"
+          placeholder="Add a comment..."
+          maxlength="1000"
+          autocomplete="off"
+          required
+        >
+        <button type="submit">Post</button>
+      </form>
+
+    </div>
+  </div>
+</div>
+
+  <!-- Login and registration are kept in the same screen to avoid separate pages. -->
+  <section id="login-screen" class="auth-screen">
+    <div class="auth-card">
+      <h1 class="brand">HYPE</h1>
+      <p id="auth-intro" class="auth-subtitle">Discover events. Share experiences. Be part of the moment.</p>
+
+      <form id="login-form" class="auth-form">
+        <div class="field">
+          <label for="login-username">Username</label>
+          <input id="login-username" name="username" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <div class="password-wrap">
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+            <button class="eye-button" type="button" data-eye="login-password" aria-label="Show password">◉</button>
+          </div>
+        </div>
+        <button class="primary-button" type="submit">Log in</button>
+        <p id="auth-status" class="status" aria-live="polite"></p>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <div class="field">
+          <label for="register-username">Username</label>
+          <input id="register-username" name="username" autocomplete="username" required minlength="3" />
+        </div>
+        <div class="field">
+          <label for="register-password">Password</label>
+          <div class="password-wrap">
+            <input id="register-password" name="password" type="password" autocomplete="new-password" required />
+            <button class="eye-button" type="button" data-eye="register-password" aria-label="Show password">◉</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="confirm-password">Confirm password</label>
+          <input id="confirm-password" type="password" autocomplete="new-password" required />
+        </div>
+        <button class="primary-button" type="submit">Create account</button>
+        <p id="register-status" class="status" aria-live="polite"></p>
+      </form>
+
+      <p class="auth-switch">
+        <span id="switch-question">Don't have an account?</span>
+        <button id="auth-switch-button" class="text-button" type="button">Register</button>
+      </p>
+    </div>
+  </section>
+
+  <!-- The app shell contains the persistent sidebar and the three working pages. -->
+  <section id="app-screen" class="hidden">
+    <aside class="sidebar">
+      <div class="side-logo">H.</div>
+
+      <button class="nav-item active" data-page="home" type="button" aria-label="Home" title="Home">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg></span>
+        <span class="nav-label">Home</span>
+      </button>
+
+      <button class="nav-item" data-page="messages" type="button" aria-label="Messages" title="Messages">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></span>
+        <span class="nav-label">Messages</span>
+      </button>
+
+      <button class="nav-item" data-page="search" type="button" aria-label="Search" title="Search">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span>
+        <span class="nav-label">Search</span>
+      </button>
+
+      <button class="nav-item" data-page="create" type="button" aria-label="Create event" title="Create">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+        <span class="nav-label">Create</span>
+      </button>
+
+      <button class="nav-item" data-page="profile" type="button" aria-label="Profile" title="Profile">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+        <span class="nav-label">Profile</span>
+      </button>
+
+      <div class="sidebar-spacer"></div>
+
+      <button class="nav-item favorites-nav" data-page="favorites" type="button" aria-label="Favorites" title="Favorites">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span>
+        <span class="nav-label">Favorites</span>
+      </button>
+
+      <div class="more-wrap">
+        <button id="more-button" class="nav-item" type="button" aria-label="More" title="More">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span>
+          <span class="nav-label">More</span>
+        </button>
+        <div id="more-menu" class="more-menu hidden">
+          <button id="switch-account" type="button">Switch account</button>
+          <button id="logout-button" type="button">Log out</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <header class="topbar">
+        <h1>HYPE</h1>
+        <span id="session" class="session"></span>
+      </header>
+
+      <section id="home-page" class="page">
+        <h2 class="page-heading">Discover events</h2>
+        <div class="search-bar">
+          <input id="event-search" type="search" placeholder="Search events..." aria-label="Search events" />
+          <button id="clear-search" class="secondary-button" type="button">Clear</button>
+        </div>
+        <div id="events" class="list"></div>
+      </section>
+
+      <section id="search-page" class="page hidden">
+        <h2 class="page-heading">Search events</h2>
+        <div class="search-bar">
+          <input id="search-page-input" type="search" placeholder="Search by event, place or description..." />
+        </div>
+        <div id="search-events" class="search-grid"></div>
+      </section>
+
+<!-- Saved events belonging to the logged-in user -->
+<section id="favorites-page" class="page hidden">
+  <h2 class="page-heading">My Favorites</h2>
+  <p class="small-muted">Events you've saved for later.</p>
+  <div id="favorite-events" class="list"></div>
+</section>
+
+      <section id="create-page" class="page hidden">
+        <h2 id="create-heading" class="page-heading">Create an event</h2>
+        <form id="event-form" class="form-card">
+          <div class="field">
+            <label for="name">Event name</label>
+            <input id="name" name="name" maxlength="100" required />
+          </div>
+          <div class="field">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" required></textarea>
+          </div>
+          <div class="field">
+            <label for="image">Event image</label>
+            <input id="image" name="image" type="file" accept="image/*" />
+            <img id="image-preview" alt="Selected event preview" />
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="startDate">Start date and time</label>
+              <input id="startDate" name="startDate" type="datetime-local" required />
+            </div>
+            <div class="field">
+              <label for="endDate">End date and time</label>
+              <input id="endDate" name="endDate" type="datetime-local" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="location">Location</label>
+              <input id="location" name="location" required />
+            </div>
+            <div class="field">
+              <label for="price">Price</label>
+              <input id="price" name="price" type="number" min="0" step="0.01" required />
+            </div>
+          </div>
+          <p id="status" class="status" aria-live="polite"></p>
+          <div class="form-actions">
+            <button id="cancel" class="secondary-button hidden" type="button">Cancel</button>
+            <button id="save" class="primary-button" type="submit">Publish event</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </section>
+
+  <script>
+    /* API and page elements are centralized here so the frontend stays easy to maintain. */
+    // Empty means the frontend is served by the NestJS app on the same origin.
+    // If the frontend is hosted separately, set this to the backend origin.
+    const API_BASE = '';
+    const eventForm = document.querySelector('#event-form');
+    const searchInput = document.querySelector('#event-search');
+    const clearSearchButton = document.querySelector('#clear-search');
+    const loginForm = document.querySelector('#login-form');
+    const registerForm = document.querySelector('#register-form');
+    const authIntro = document.querySelector('#auth-intro');
+    const eventsEl = document.querySelector('#events');
+    const searchEventsEl = document.querySelector('#search-events');
+    const searchPageInput = document.querySelector('#search-page-input');
+    const statusEl = document.querySelector('#status');
+    const authStatusEl = document.querySelector('#auth-status');
+    const registerStatusEl = document.querySelector('#register-status');
+    const sessionEl = document.querySelector('#session');
+    const loginScreen = document.querySelector('#login-screen');
+    const appScreen = document.querySelector('#app-screen');
+    const saveButton = document.querySelector('#save');
+    const cancelButton = document.querySelector('#cancel');
+    const imageInput = document.querySelector('#image');
+    const imagePreview = document.querySelector('#image-preview');
+    const homePage = document.querySelector('#home-page');
+    const searchPage = document.querySelector('#search-page');
+    const createPage = document.querySelector('#create-page');
+    const navigationButtons = document.querySelectorAll('.nav-item[data-page]');
+    const favoritesPage = document.querySelector('#favorites-page');
+const favoriteEventsEl = document.querySelector('#favorite-events');
+    let editingId = '';
+    let existingImage = '';
+    let accessToken = '';
+    let currentUserId = '';
+    let currentUsername = '';
+    let authMode = 'login';
+
+    const apiUrl = (path) => `${API_BASE}${path}`;
+    const messageOf = (body) => {
+      if (Array.isArray(body?.message)) return body.message.join(', ');
+      return body?.message || body?.error || 'Something went wrong. Please try again.';
+    };
+    function setStatus(element, message, kind = '') {
+      if (!element) return;
+      element.textContent = message || '';
+      element.className = `status ${kind}`;
+    }
+    function toLocalInput(iso) {
+      if (!iso) return '';
+      const date = new Date(iso);
+      const offset = date.getTimezoneOffset();
+      return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 16);
+    }
+    function authHeaders(json = true) {
+      const headers = {};
+      if (json) headers['Content-Type'] = 'application/json';
+      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+      return headers;
+    }
+    async function readBody(response) {
+      const text = await response.text();
+      if (!text) return {};
+      try { return JSON.parse(text); } catch { return { message: text }; }
+    }
+    async function sessionExpired(response) {
+      if (response.status !== 401 || !accessToken) return false;
+      // A 401 on an authenticated action means the server rejected this token.
+      logout();
+      setStatus(authStatusEl, 'Your login token was rejected. Please log in again.', 'error');
+      return true;
+    }
+    function showPage(pageName) {
+      homePage.classList.toggle('hidden', pageName !== 'home');
+      searchPage.classList.toggle('hidden', pageName !== 'search');
+      createPage.classList.toggle('hidden', pageName !== 'create');
+      favoritesPage.classList.toggle('hidden', pageName !== 'favorites');
+      navigationButtons.forEach(button => button.classList.toggle('active', button.dataset.page === pageName));
+      if (pageName === 'create' && !editingId) resetForm();
+      if (pageName === 'search') loadSearchEvents(searchPageInput.value.trim());
+      if (pageName === 'favorites') {
+  loadFavorites();
+}
+    }
+
+
+    /* Navigation links without implemented backend pages display a clear notice. */
+    navigationButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        const page = button.dataset.page;
+        if (['home', 'search', 'create', 'favorites'].includes(page)) {
+          document.querySelector('#more-menu').classList.add('hidden');
+          showPage(page);
+        } else {
+          setStatus(statusEl, `${page[0].toUpperCase()}${page.slice(1)} is not available yet.`, '');
+          showPage('home');
+        }
+      });
+    });
+
+    searchInput.addEventListener('input', () => loadEvents(searchInput.value.trim()));
+    clearSearchButton.addEventListener('click', () => {
+      searchInput.value = '';
+      loadEvents();
+    });
+    let searchTimer;
+    searchPageInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => loadSearchEvents(searchPageInput.value.trim()), 250);
+    });
+
+    /* Safely build text nodes rather than inserting user-generated event text as HTML. */
+    function makeElement(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined && text !== null) element.textContent = String(text);
+      return element;
+    }
+    function formatDate(value) {
+      if (!value) return 'Date not set';
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+    }
+    function formatMoney(value) {
+      const amount = Number(value);
+      return Number.isFinite(amount) ? amount.toLocaleString() : value;
+    }
+    function eventImageUrl(image) {
+      if (!image) return '';
+      if (/^(https?:|data:|blob:)/i.test(image)) return image;
+      return image.startsWith('/') ? image : `/${image}`;
+    }
+
+    /* Each event card includes its own likes, owner menu, and comment thread. */
+    function render(events, target = eventsEl) {
+      target.replaceChildren();
+      if (!Array.isArray(events) || events.length === 0) {
+        target.append(makeElement('div', 'empty-state', 'No events found. Be the first to create one!'));
+        return;
+      }
+
+      events.forEach(event => {
+        const card = makeElement('article', 'event');
+        const media = makeElement('div', 'event-media');
+        const image = makeElement('img', 'event-image');
+        image.alt = event.name || 'Event image';
+        image.src = eventImageUrl(event.image);
+        image.onerror = () => { image.style.display = 'none'; };
+        media.append(image);
+
+        const price = makeElement('span', 'price-badge', `${formatMoney(event.price)} RWF`);
+        media.append(price);
+
+        if (String(event.createdBy ?? event.userId ?? '') === String(currentUserId)) {
+          const menuWrap = makeElement('div', 'event-menu-wrap');
+          const menuButton = makeElement('button', 'event-menu-button', '⋮');
+          menuButton.type = 'button';
+          menuButton.setAttribute('aria-label', 'Event options');
+          const dropdown = makeElement('div', 'event-dropdown hidden');
+          const editButton = makeElement('button', '', 'Edit event');
+          const deleteButton = makeElement('button', '', 'Delete event');
+          editButton.type = deleteButton.type = 'button';
+          editButton.addEventListener('click', () => startEdit(event));
+          deleteButton.addEventListener('click', () => removeEvent(event));
+          dropdown.append(editButton, deleteButton);
+          menuButton.addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.querySelectorAll('.event-dropdown').forEach(menu => {
+              if (menu !== dropdown) menu.classList.add('hidden');
+            });
+            dropdown.classList.toggle('hidden');
+          });
+          menuWrap.append(menuButton, dropdown);
+          media.append(menuWrap);
+        }
+
+        const body = makeElement('div', 'event-body');
+        body.append(makeElement('h3', 'event-title', event.name || 'Untitled event'));
+        const meta = makeElement('div', 'event-meta');
+        meta.append(
+          makeElement('span', '', `📅 ${formatDate(event.startDate)} – ${formatDate(event.endDate)}`),
+          makeElement('span', '', `📍 ${event.location || 'Location not set'}`)
+        );
+        body.append(meta, makeElement('p', 'event-description', event.description || ''));
+        body.append(makeElement('div', 'event-creator', `Posted by ${event.username || event.createdByUsername || 'HYPE member'}`));
+
+        const actions = makeElement('div', 'event-actions');
+        const likeButton = makeElement('button', 'like-button', '♡ Like');
+        likeButton.type = 'button';
+        const likeCount = makeElement('span', 'like-count', '0 likes');
+
+// Creates the bookmark button for saving an event to Favorites.
+const favoriteButton = makeElement('button', 'favorite-button');
+favoriteButton.type = 'button';
+favoriteButton.setAttribute('aria-label', 'Add to favorites');
+favoriteButton.setAttribute('aria-pressed', 'false');
+favoriteButton.title = 'Add to favorites';
+
+// Build the bookmark icon as SVG so it stays crisp at every screen size.
+const bookmarkIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+bookmarkIcon.setAttribute('viewBox', '0 0 24 24');
+bookmarkIcon.setAttribute('aria-hidden', 'true');
+const bookmarkPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+bookmarkPath.setAttribute('d', 'M6 3h12v18l-6-4-6 4z');
+bookmarkIcon.appendChild(bookmarkPath);
+favoriteButton.appendChild(bookmarkIcon);
+
+        likeButton.addEventListener('click', async () => {
+          if (!accessToken) {
+            setStatus(authStatusEl, 'Please log in to like an event.', 'error');
+            return;
+          }
+          likeButton.disabled = true;
+          try {
+            const method = likeButton.classList.contains('liked') ? 'DELETE' : 'POST';
+            const response = await fetch(apiUrl(`/events/${event.id}/like`), { method, headers: authHeaders(false) });
+            const result = await readBody(response);
+            if (await sessionExpired(response)) return;
+            if (!response.ok) throw new Error(messageOf(result));
+            await refreshLikeInfo(event, likeButton, likeCount);
+          } catch (error) {
+            setStatus(statusEl, error.message, 'error');
+          } finally {
+            likeButton.disabled = false;
+          }
+        });
+        actions.append(likeButton, likeCount, favoriteButton);
+
+        // Checks whether this event is already saved by the logged-in user.
+        async function refreshFavoriteInfo(event, button) {
+          if (!accessToken) {
+            button.classList.remove('favorited');
+            button.setAttribute('aria-pressed', 'false');
+            button.title = 'Add to favorites';
+            return;
+          }
+
+          try {
+            const response = await fetch(
+              apiUrl(`/favorites/${event.id}/status`),
+              { headers: authHeaders(false) }
+            );
+            const result = await readBody(response);
+            if (await sessionExpired(response)) return;
+            if (!response.ok) throw new Error(messageOf(result));
+
+            const favorited = Boolean(result.favorited);
+            button.classList.toggle('favorited', favorited);
+            button.setAttribute('aria-pressed', String(favorited));
+            button.title = favorited ? 'Remove from favorites' : 'Add to favorites';
+          } catch (error) {
+            console.warn('Could not refresh favorite information:', error);
+          }
+        }
+
+        // Saves or removes the event from the user's Favorites.
+        favoriteButton.addEventListener('click', async () => {
+          if (!accessToken) {
+            setStatus(authStatusEl, 'Please log in to save favorites.', 'error');
+            return;
+          }
+
+          favoriteButton.disabled = true;
+          try {
+            const method = favoriteButton.classList.contains('favorited') ? 'DELETE' : 'POST';
+            const response = await fetch(apiUrl(`/favorites/${event.id}`), {
+              method,
+              headers: authHeaders(false)
+            });
+            const result = await readBody(response);
+            if (await sessionExpired(response)) return;
+            if (!response.ok) throw new Error(messageOf(result));
+
+            await refreshFavoriteInfo(event, favoriteButton);
+
+            // Refresh the Favorites page if the saved list is currently visible.
+            if (favoritesPage && !favoritesPage.classList.contains('hidden')) {
+              await loadFavorites();
+            }
+          } catch (error) {
+            setStatus(statusEl, error.message, 'error');
+          } finally {
+            favoriteButton.disabled = false;
+          }
+        });
+
+        // Load the saved state when this event card is rendered.
+        refreshFavoriteInfo(event, favoriteButton);
+
+        body.append(actions);
+        card.append(media, body);
+
+        const commentsSection = makeElement('section', 'comments-section');
+        const commentsToggle = makeElement('button', 'comments-toggle', '💬 Show comments');
+        commentsToggle.type = 'button';
+        const commentsContent = makeElement('div', 'hidden');
+        const commentsList = makeElement('div', 'comments-list');
+        const commentForm = makeElement('form', 'comment-form');
+        const commentInput = document.createElement('input');
+        commentInput.type = 'text';
+        commentInput.placeholder = 'Write a comment...';
+        commentInput.maxLength = 1000;
+        commentInput.setAttribute('aria-label', 'Write a comment');
+        const commentSubmit = makeElement('button', '', 'Send');
+        commentSubmit.type = 'submit';
+        commentForm.append(commentInput, commentSubmit);
+        const commentsStatus = makeElement('p', 'status', '');
+        commentsContent.append(commentsList, commentForm, commentsStatus);
+        commentsSection.append(commentsToggle, commentsContent);
+        card.append(commentsSection);
+        target.append(card);
+
+        let commentsLoaded = false;
+        let replyParentId = null;
+      
+commentsToggle.addEventListener('click', async () => {
+  const modal = document.getElementById('event-comments-modal');
+  const modalImage = document.getElementById('modal-event-image');
+  const modalTitle = document.getElementById('modal-event-title');
+  const modalDetails = document.getElementById('modal-event-details');
+  const modalList = document.getElementById('modal-comments-list');
+  const closeButton = document.getElementById('close-event-comments');
+
+  // Display the selected event information.
+  modalImage.src = eventImageUrl(event.image);
+  modalImage.alt = event.name || 'Event image';
+  modalTitle.textContent = event.name || 'Event comments';
+
+  modalDetails.textContent =
+    `${formatDate(event.startDate)} – ${formatDate(event.endDate)} | ${event.location || 'Location not set'}`;
+
+  // Move the existing comments into the modal.
+  modalList.replaceChildren(commentsList, commentsStatus);
+
+  const panel = modal.querySelector('.event-comments-panel');
+  panel.appendChild(commentForm);
+
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  // Load comments using the existing API.
+  if (!commentsLoaded) {
+    await refreshComments(
+      event,
+      commentsList,
+      commentsStatus,
+      commentInput,
+      () => replyParentId,
+      value => {
+        replyParentId = value;
+      }
+    );
+
+    commentsLoaded = true;
+  }
+
+  // Close the modal.
+// Close the modal.
+closeButton.onclick = closeEventCommentsModal;
+});
+
+        commentForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!accessToken) {
+            setStatus(commentsStatus, 'Please log in to comment.', 'error');
+            return;
+          }
+          const content = commentInput.value.trim();
+          if (!content) return;
+          commentSubmit.disabled = true;
+          try {
+            const payload = { content };
+            if (replyParentId) payload.parentId = replyParentId;
+            const response = await fetch(apiUrl(`/comments/${event.id}`), {
+              method: 'POST', headers: authHeaders(), body: JSON.stringify(payload)
+            });
+            const result = await readBody(response);
+            if (await sessionExpired(response)) return;
+            if (!response.ok) throw new Error(messageOf(result));
+            commentInput.value = '';
+            replyParentId = null;
+            commentInput.placeholder = 'Add a comment...';
+            await refreshComments(event, commentsList, commentsStatus, commentInput, () => replyParentId, value => {
+              replyParentId = value;
+            });
+            commentsLoaded = true;
+            setStatus(commentsStatus, 'Comment posted.', 'success');
+          } catch (error) {
+            setStatus(commentsStatus, error.message, 'error');
+          } finally {
+            commentSubmit.disabled = false;
+          }
+        });
+
+        refreshLikeInfo(event, likeButton, likeCount);
+      });
+    }
+
+    /* Load like count and the current user's like state from the existing API. */
+    async function refreshLikeInfo(event, button, countElement) {
+      try {
+        const [countResponse, likedResponse] = await Promise.all([
+          fetch(apiUrl(`/events/${event.id}/likes`)),
+          fetch(apiUrl(`/events/${event.id}/liked`), { headers: authHeaders(false) })
+        ]);
+        const countBody = await readBody(countResponse);
+        const likedBody = await readBody(likedResponse);
+        if (countResponse.ok) {
+         const count = typeof countBody === 'number'
+  ? countBody
+  : (countBody.totalLikes ?? countBody.count ?? countBody.likes ?? 0);
+          countElement.textContent = `${count} ${Number(count) === 1 ? 'like' : 'likes'}`;
+        }
+        if (likedResponse.ok) {
+          const liked = typeof likedBody === 'boolean' ? likedBody : Boolean(likedBody.liked ?? likedBody.isLiked);
+          button.classList.toggle('liked', liked);
+          button.textContent = liked ? '♥ Liked' : '♡ Like';
+        }
+      } catch (error) {
+        console.warn('Could not refresh like information:', error);
+      }
+    }
+
+// Loads saved events belonging to the currently logged-in user.
+async function loadFavorites() {
+  if (!accessToken) {
+    favoriteEventsEl.replaceChildren();
+    setStatus(authStatusEl, 'Please log in to view your favorites.', 'error');
+    return;
+  }
+
+  try {
+    const response = await fetch(apiUrl('/favorites'), {
+      headers: authHeaders(false)
+    });
+
+    const result = await readBody(response);
+
+    if (await sessionExpired(response)) return;
+    if (!response.ok) throw new Error(messageOf(result));
+
+    if (!result.length) {
+      favoriteEventsEl.textContent = 'You have not saved any events yet.';
+      return;
+    }
+
+    render(result, favoriteEventsEl);
+  } catch (error) {
+    setStatus(statusEl, error.message, 'error');
+  }
+}
+
+// Close the event comments modal.
+function closeEventCommentsModal() {
+  const modal = document.getElementById('event-comments-modal');
+
+  if (!modal) return;
+
+  modal.classList.remove('open');
+  document.body.style.overflow = '';
+
+  // Return the existing comments to their original event card.
+  const commentsList = modal.querySelector('.comments-list');
+  const commentForm = modal.querySelector('.comment-form');
+  const commentsStatus = modal.querySelector('.status');
+
+  const commentsContent = commentsList?.parentElement;
+
+  if (commentsContent) {
+    if (commentsList) commentsContent.append(commentsList);
+    if (commentForm) commentsContent.append(commentForm);
+    if (commentsStatus) commentsContent.append(commentsStatus);
+  }
+}
+
+// Close when clicking outside the modal.
+document.getElementById('event-comments-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'event-comments-modal') {
+    closeEventCommentsModal();
+  }
+});
+
+// Close when pressing Escape.
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeEventCommentsModal();
+  }
+});
+
+    /* Comment API: GET /comments/:eventId, POST /comments/:eventId,
+       PATCH /comments/:commentId, and DELETE /comments/:commentId. */
+    async function refreshComments(event, list, status, input, getReplyParent, setReplyParent) {
+      list.replaceChildren();
+      try {
+        const response = await fetch(apiUrl(`/comments/${event.id}`));
+        const body = await readBody(response);
+        if (!response.ok) throw new Error(messageOf(body));
+        const comments = Array.isArray(body) ? body : (body.comments || []);
+        const roots = comments.filter(comment => !comment.parentId);
+        if (!roots.length) list.append(makeElement('p', 'small-muted', 'No comments yet. Start the conversation.'));
+        roots.forEach(comment => {
+          const root = createCommentElement(comment, comments, event, status, input, getReplyParent, setReplyParent, list);
+          list.append(root);
+        });
+      } catch (error) {
+        setStatus(status, error.message, 'error');
+      }
+    }
+
+    function createCommentElement(comment, allComments, event, status, input, getReplyParent, setReplyParent, list) {
+      const wrapper = makeElement('article', 'comment');
+      const header = makeElement('div', 'comment-username', comment.username || 'HYPE member');
+      wrapper.append(header, makeElement('p', 'comment-content', comment.content || ''));
+      if (comment.createdAt) wrapper.append(makeElement('div', 'comment-time', formatDate(comment.createdAt)));
+
+      const actions = makeElement('div', 'comment-actions');
+      const replyButton = makeElement('button', '', 'Reply');
+      replyButton.type = 'button';
+      replyButton.addEventListener('click', () => {
+        if (!accessToken) {
+          setStatus(status, 'Please log in to reply.', 'error');
+          return;
+        }
+        setReplyParent(comment.id);
+        input.placeholder = `Replying to ${comment.username || 'comment'}...`;
+        input.focus();
+      });
+      actions.append(replyButton);
+
+      if (comment.userId === currentUserId) {
+        const editButton = makeElement('button', '', 'Edit');
+        const deleteButton = makeElement('button', 'delete-comment', 'Delete');
+        editButton.type = deleteButton.type = 'button';
+        editButton.addEventListener('click', async () => {
+          const updated = window.prompt('Edit your comment:', comment.content || '');
+          if (updated === null) return;
+          if (!updated.trim()) {
+            setStatus(status, 'A comment cannot be empty.', 'error');
+            return;
+          }
+          try {
+            const response = await fetch(apiUrl(`/comments/${comment.id}`), {
+              method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ content: updated.trim() })
+            });
+            const result = await readBody(response);
+            if (await sessionExpired(response)) return;
+            if (!response.ok) throw new Error(messageOf(result));
+            await refreshComments(event, list, status, input, getReplyParent, setReplyParent);
+            setStatus(status, 'Comment updated.', 'success');
+          } catch (error) { setStatus(status, error.message, 'error'); }
+        });
+        deleteButton.addEventListener('click', async () => {
+          if (!window.confirm('Delete this comment?')) return;
+          try {
+            const response = await fetch(apiUrl(`/comments/${comment.id}`), {
+              method: 'DELETE', headers: authHeaders(false)
+            });
+            const result = await readBody(response);
+            if (await sessionExpired(response)) return;
+            if (!response.ok) throw new Error(messageOf(result));
+            await refreshComments(event, list, status, input, getReplyParent, setReplyParent);
+            setStatus(status, 'Comment deleted.', 'success');
+          } catch (error) { setStatus(status, error.message, 'error'); }
+        });
+        actions.append(editButton, deleteButton);
+      }
+      wrapper.append(actions);
+
+      const replies = allComments.filter(reply => reply.parentId === comment.id);
+      if (replies.length) {
+        const repliesContainer = makeElement('div', 'comment-replies');
+        replies.forEach(reply => {
+          const replyElement = makeElement('article', 'comment');
+          replyElement.append(
+            makeElement('div', 'comment-username', reply.username || 'HYPE member'),
+            makeElement('p', 'comment-content', reply.content || '')
+          );
+          if (reply.createdAt) replyElement.append(makeElement('div', 'comment-time', formatDate(reply.createdAt)));
+          if (reply.userId === currentUserId) {
+            const replyActions = makeElement('div', 'comment-actions');
+            const editReply = makeElement('button', '', 'Edit');
+            const deleteReply = makeElement('button', 'delete-comment', 'Delete');
+            editReply.type = deleteReply.type = 'button';
+            editReply.addEventListener('click', async () => {
+              const updated = window.prompt('Edit your reply:', reply.content || '');
+              if (updated === null) return;
+              if (!updated.trim()) return setStatus(status, 'A reply cannot be empty.', 'error');
+              try {
+                const response = await fetch(apiUrl(`/comments/${reply.id}`), {
+                  method: 'PATCH', headers: authHeaders(), body: JSON.stringify({ content: updated.trim() })
+                });
+                const result = await readBody(response);
+                if (await sessionExpired(response)) return;
+                if (!response.ok) throw new Error(messageOf(result));
+                await refreshComments(event, list, status, input, getReplyParent, setReplyParent);
+              } catch (error) { setStatus(status, error.message, 'error'); }
+            });
+            deleteReply.addEventListener('click', async () => {
+              if (!window.confirm('Delete this reply?')) return;
+              try {
+                const response = await fetch(apiUrl(`/comments/${reply.id}`), { method: 'DELETE', headers: authHeaders(false) });
+                const result = await readBody(response);
+                if (await sessionExpired(response)) return;
+                if (!response.ok) throw new Error(messageOf(result));
+                await refreshComments(event, list, status, input, getReplyParent, setReplyParent);
+              } catch (error) { setStatus(status, error.message, 'error'); }
+            });
+            replyActions.append(editReply, deleteReply);
+            replyElement.append(replyActions);
+          }
+          repliesContainer.append(replyElement);
+        });
+        wrapper.append(repliesContainer);
+      }
+      return wrapper;
+    }
+
+    /* Load the canonical public events list. Search is filtered in the browser so
+       the feed does not depend on an optional /events/search backend route. */
+    function normalizeEvents(body) {
+      if (Array.isArray(body)) return body;
+      if (Array.isArray(body?.events)) return body.events;
+      if (Array.isArray(body?.data)) return body.data;
+      return [];
+    }
+
+    function filterEvents(events, keyword) {
+      const query = String(keyword || '').trim().toLowerCase();
+      if (!query) return events;
+      return events.filter(event => [
+        event.name, event.description, event.location,
+        event.username, event.createdByUsername
+      ].some(value => String(value || '').toLowerCase().includes(query)));
+    }
+
+    async function fetchEvents() {
+      const response = await fetch(apiUrl('/events'), { cache: 'no-store' });
+      const body = await readBody(response);
+      if (!response.ok) throw new Error(messageOf(body));
+      return normalizeEvents(body);
+    }
+
+    async function loadEvents(keyword = '') {
+      try {
+        const events = await fetchEvents();
+        render(filterEvents(events, keyword), eventsEl);
+      } catch (error) {
+        eventsEl.replaceChildren(makeElement('div', 'empty-state', `Could not load events: ${error.message}`));
+      }
+    }
+
+    async function loadSearchEvents(keyword = '') {
+      try {
+        const events = await fetchEvents();
+        render(filterEvents(events, keyword), searchEventsEl);
+      } catch (error) {
+        searchEventsEl.replaceChildren(makeElement('div', 'empty-state', `Could not search events: ${error.message}`));
+      }
+    }
+
+    /* Create/edit form helpers retain the selected image when editing an event. */
+    function showPreview(src) {
+      if (!src) {
+        imagePreview.removeAttribute('src');
+        imagePreview.style.display = 'none';
+        return;
+      }
+      imagePreview.src = src;
+      imagePreview.style.display = 'block';
+    }
+    function resetForm() {
+      eventForm.reset();
+      editingId = '';
+      existingImage = '';
+      saveButton.textContent = 'Publish event';
+      cancelButton.classList.add('hidden');
+      document.querySelector('#create-heading').textContent = 'Create an event';
+      showPreview('');
+      setStatus(statusEl, '');
+    }
+    function startEdit(event) {
+      editingId = event.id;
+      existingImage = event.image || '';
+      document.querySelector('#name').value = event.name || '';
+      document.querySelector('#description').value = event.description || '';
+      document.querySelector('#startDate').value = toLocalInput(event.startDate);
+      document.querySelector('#endDate').value = toLocalInput(event.endDate);
+      document.querySelector('#location').value = event.location || '';
+      document.querySelector('#price').value = event.price ?? '';
+      imageInput.value = '';
+      showPreview(eventImageUrl(existingImage));
+      saveButton.textContent = 'Save changes';
+      cancelButton.classList.remove('hidden');
+      document.querySelector('#create-heading').textContent = 'Edit event';
+      showPage('create');
+    }
+    async function removeEvent(event) {
+      if (!window.confirm(`Delete "${event.name}"?`)) return;
+      try {
+        const response = await fetch(apiUrl(`/events/${event.id}`), { method: 'DELETE', headers: authHeaders(false) });
+        const body = await readBody(response);
+        if (await sessionExpired(response)) return;
+        if (!response.ok) throw new Error(messageOf(body));
+        setStatus(statusEl, 'Event deleted.', 'success');
+        await Promise.all([loadEvents(searchInput.value.trim()), loadSearchEvents(searchPageInput.value.trim())]);
+      } catch (error) { setStatus(statusEl, error.message, 'error'); }
+    }
+    async function chosenImage() {
+      const file = imageInput.files[0];
+      if (!file) return existingImage;
+      const formData = new FormData();
+      formData.append('image', file);
+      const response = await fetch(apiUrl('/events/images'), {
+        method: 'POST',
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+        body: formData
+      });
+      const body = await readBody(response);
+      if (await sessionExpired(response)) throw new Error('Session expired. Please log in again.');
+      if (!response.ok) throw new Error(messageOf(body));
+      if (!body.image) throw new Error('The image upload response did not include an image path.');
+      return body.image;
+    }
+    async function payload() {
+      const name = document.querySelector('#name').value.trim();
+      const description = document.querySelector('#description').value.trim();
+      const location = document.querySelector('#location').value.trim();
+      const priceValue = document.querySelector('#price').value;
+      if (!name || !description || !location || priceValue === '') {
+        throw new Error('Please complete all required event fields.');
+      }
+      const price = Number(priceValue);
+      if (!Number.isFinite(price) || price < 0) throw new Error('Enter a valid price of zero or more.');
+      const startDate = new Date(document.querySelector('#startDate').value);
+      const endDate = new Date(document.querySelector('#endDate').value);
+      if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) throw new Error('Please enter valid event dates.');
+      if (endDate < startDate) throw new Error('The end date must be after the start date.');
+      const image = await chosenImage();
+      if (!image) throw new Error('Please select an event image.');
+      return { name, description, image, startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(), location, price };
+    }
+    imageInput.addEventListener('change', () => {
+      const file = imageInput.files[0];
+      if (file) showPreview(URL.createObjectURL(file));
+      else showPreview(eventImageUrl(existingImage));
+    });
+    eventForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!accessToken) return setStatus(statusEl, 'Please log in to publish an event.', 'error');
+      saveButton.disabled = true;
+      setStatus(statusEl, editingId ? 'Saving changes...' : 'Publishing event...');
+      try {
+        const data = await payload();
+        const response = await fetch(apiUrl(editingId ? `/events/${editingId}` : '/events'), {
+          method: editingId ? 'PATCH' : 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify(data)
+        });
+        const body = await readBody(response);
+        if (await sessionExpired(response)) return;
+        if (!response.ok) throw new Error(messageOf(body));
+        resetForm();
+        await Promise.all([loadEvents(searchInput.value.trim()), loadSearchEvents(searchPageInput.value.trim())]);
+        showPage('home');
+      } catch (error) {
+        setStatus(statusEl, error.message, 'error');
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
+    cancelButton.addEventListener('click', () => {
+      resetForm();
+      showPage('home');
+    });
+
+    /* Authentication supports the NestJS login/register routes and restores saved sessions. */
+    function showAuthForm(which) {
+      authMode = which;
+      loginForm.classList.toggle('hidden', which !== 'login');
+      registerForm.classList.toggle('hidden', which !== 'register');
+      authIntro.textContent = which === 'login'
+        ? 'Discover events. Share experiences. Be part of the moment.'
+        : 'Create your HYPE account and join the community.';
+      document.querySelector('#switch-question').textContent = which === 'login' ? "Don't have an account?" : 'Already have an account?';
+      document.querySelector('#auth-switch-button').textContent = which === 'login' ? 'Register' : 'Log in';
+      setStatus(authStatusEl, '');
+      setStatus(registerStatusEl, '');
+    }
+    async function authenticate(path, username, password) {
+      const response = await fetch(apiUrl(path), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const body = await readBody(response);
+      if (!response.ok) throw new Error(messageOf(body));
+      const user = body.user || body.data?.user || body.data || body;
+      const token = body.accessToken || body.access_token || body.token || body.data?.accessToken;
+      if (!token) throw new Error('Login succeeded but the server response did not contain an access token. Check the /auth response.');
+      accessToken = token;
+      currentUsername = user.username || body.username || username;
+      currentUserId = user.id || body.userId || body.id || '';
+      localStorage.setItem('hype-session', JSON.stringify({ accessToken, username: currentUsername, userId: currentUserId }));
+      await showApp(currentUsername, currentUserId);
+    }
+    async function showApp(username, userId) {
+      currentUsername = username || currentUsername;
+      currentUserId = userId || currentUserId;
+      sessionEl.textContent = `Signed in as ${currentUsername}`;
+      loginScreen.classList.add('hidden');
+      appScreen.classList.remove('hidden');
+      showPage('home');
+      await loadEvents();
+    }
+    function logout() {
+      accessToken = '';
+      currentUserId = '';
+      currentUsername = '';
+      localStorage.removeItem('hype-session');
+      appScreen.classList.add('hidden');
+      loginScreen.classList.remove('hidden');
+      eventsEl.replaceChildren();
+      searchEventsEl.replaceChildren();
+      resetForm();
+      showAuthForm('login');
+    }
+    async function restoreSession() {
+      const saved = localStorage.getItem('hype-session');
+      if (!saved) return;
+      try {
+        const session = JSON.parse(saved);
+        accessToken = session.accessToken || '';
+        currentUsername = session.username || '';
+        currentUserId = session.userId || '';
+        if (!accessToken) throw new Error('No saved access token.');
+        const response = await fetch(apiUrl('/auth/me'), { headers: authHeaders(false) });
+        const body = await readBody(response);
+        if (response.ok) {
+          const user = body.user || body.data?.user || body.data || body;
+          currentUsername = user.username || currentUsername;
+          currentUserId = user.id || currentUserId;
+        } else if (response.status === 401) {
+          throw new Error('Saved access token is invalid or expired.');
+        } else if (response.status !== 404) {
+          // A temporary server error should not erase a possibly valid session.
+          throw new Error(messageOf(body));
+        }
+        await showApp(currentUsername, currentUserId);
+      } catch (error) {
+        logout();
+        setStatus(authStatusEl, error.message || 'Please log in again.', 'error');
+      }
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.querySelector('#login-username').value.trim();
+      const password = document.querySelector('#login-password').value;
+      try {
+        setStatus(authStatusEl, 'Logging in...');
+        await authenticate('/auth/login', username, password);
+      } catch (error) { setStatus(authStatusEl, error.message, 'error'); }
+    });
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.querySelector('#register-username').value.trim();
+      const password = document.querySelector('#register-password').value;
+      const confirmPassword = document.querySelector('#confirm-password').value;
+      if (password !== confirmPassword) return setStatus(registerStatusEl, 'Passwords do not match.', 'error');
+      try {
+        setStatus(registerStatusEl, 'Creating account...');
+        await authenticate('/auth/register', username, password);
+      } catch (error) { setStatus(registerStatusEl, error.message, 'error'); }
+    });
+    document.querySelector('#auth-switch-button').addEventListener('click', () => {
+      showAuthForm(authMode === 'login' ? 'register' : 'login');
+    });
+    document.querySelectorAll('[data-eye]').forEach(button => {
+      button.addEventListener('click', () => {
+        const input = document.getElementById(button.dataset.eye);
+        input.type = input.type === 'password' ? 'text' : 'password';
+        button.textContent = input.type === 'password' ? '◉' : '◎';
+      });
+    });
+
+    /* More menu actions */
+    document.querySelector('#more-button').addEventListener('click', () => {
+      document.querySelector('#more-menu').classList.toggle('hidden');
+    });
+    document.querySelector('#logout-button').addEventListener('click', logout);
+    document.querySelector('#switch-account').addEventListener('click', logout);
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.event-menu-wrap')) {
+        document.querySelectorAll('.event-dropdown').forEach(menu => menu.classList.add('hidden'));
+      }
+      if (!event.target.closest('.more-wrap')) {
+        document.querySelector('#more-menu').classList.add('hidden');
+      }
+    });
+
+    /* Start on the home page, then restore a previous authenticated session if present. */
+    showPage('home');
+    restoreSession();
+  </script>
+</body>
+</html>
